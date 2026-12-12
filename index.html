@@ -1,0 +1,274 @@
+ 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142e25">
+<title>Money Rescue by Fliovo</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #142e25;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+main {
+  max-width: 540px;
+  margin: auto;
+  padding: 30px 22px;
+}
+.brand {
+  color: #b8f578;
+  font-size: 12px;
+  letter-spacing: 4px;
+  font-weight: bold;
+}
+h1 {
+  font-size: 38px;
+  margin: 15px 0 8px;
+}
+h2 { font-size: 22px; }
+p {
+  color: #b5cbbf;
+  line-height: 1.6;
+}
+.card {
+  background: #203e32;
+  border: 1px solid #3c5b4c;
+  border-radius: 22px;
+  padding: 22px;
+  margin: 20px 0;
+}
+.label {
+  color: #b5cbbf;
+  font-size: 14px;
+}
+.balance {
+  color: #b8f578;
+  font-size: 52px;
+  font-weight: bold;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.total {
+  font-size: 28px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #456354;
+  margin: 20px 0;
+}
+label {
+  display: block;
+  color: #b5cbbf;
+  margin: 20px 0 8px;
+}
+input {
+  width: 100%;
+  background: #203e32;
+  border: 1px solid #456354;
+  border-radius: 12px;
+  color: white;
+  font-size: 20px;
+  padding: 15px;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 12px;
+  background: #b8f578;
+  color: #142e25;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 18px;
+  cursor: pointer;
+}
+footer {
+  text-align: center;
+  margin-top: 30px;
+  color: #93b0a1;
+  line-height: 1.8;
+  font-size: 13px;
+}
+.tagline {
+  color: #b8f578;
+  font-style: italic;
+}
+.warning { color: #ffb4a2; }
+</style>
+</head>
+<body>
+<main>
+<div class="brand">FLIOVO PRESENTS</div>
+<h1>Money Rescue</h1>
+<p>Make every paycheck count.</p>
+
+<div class="card">
+<div class="label">SAFE TO SPEND TODAY</div>
+<div class="balance" id="daily">$0.00</div>
+<p id="countdown"></p>
+<hr>
+<div class="label">Remaining after reserves</div>
+<div class="total" id="remaining">$0.00</div>
+</div>
+
+<div class="card">
+<h2 id="status"></h2>
+<p id="advice"></p>
+</div>
+
+<h2>Your Paycheck Plan</h2>
+
+<label for="cash">Available cash ($)</label>
+<input id="cash" type="number" min="0" step="0.01" inputmode="decimal" value="600">
+
+<label for="bills">Upcoming bills ($)</label>
+<input id="bills" type="number" min="0" step="0.01" inputmode="decimal" value="150">
+
+<label for="reserve">Emergency reserve ($)</label>
+<input id="reserve" type="number" min="0" step="0.01" inputmode="decimal" value="100">
+
+<label for="essentials">Essential expenses ($)</label>
+<input id="essentials" type="number" min="0" step="0.01" inputmode="decimal" value="100">
+
+<label for="days">Days until payday</label>
+<input id="days" type="number" min="1" step="1" inputmode="numeric" value="10">
+
+<div class="card">
+<h2>Can I Afford It?</h2>
+<p>See how a purchase could affect your daily spending allowance.</p>
+<label for="purchase">Purchase amount ($)</label>
+<input id="purchase" type="number" min="0" step="0.01" inputmode="decimal" value="0">
+<div class="total" id="afterPurchase"></div>
+<p id="purchaseAdvice"></p>
+</div>
+
+<button onclick="resetBudget()">Reset Budget</button>
+
+<footer>
+M O N E Y &nbsp; R E S C U E<br>
+A Fliovo application<br>
+<span class="tagline">Ideas take flight.</span>
+<p>Beta Version 1.0</p>
+<p>Budget estimates only. No bank connection. Entries are stored in this browser when supported. Update your balances and days until payday manually.</p>
+</footer>
+</main>
+
+<script>
+const ids = [
+  'cash', 'bills', 'reserve',
+  'essentials', 'days', 'purchase'
+];
+
+const el = id => document.getElementById(id);
+
+const money = value =>
+  value.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD'
+  });
+
+function amount(id) {
+  const value = Number(el(id).value);
+  return Number.isFinite(value)
+    ? Math.max(0, value) : 0;
+}
+
+function calculate() {
+  const cash = amount('cash');
+  const bills = amount('bills');
+  const reserve = amount('reserve');
+  const essentials = amount('essentials');
+  const days = Math.max(1, Math.ceil(amount('days')));
+  const purchase = amount('purchase');
+
+  const remaining =
+    cash - bills - reserve - essentials;
+
+  const daily = Math.floor(
+    Math.max(0, remaining) / days * 100
+  ) / 100;
+
+  el('daily').textContent = money(daily);
+  el('remaining').textContent = money(remaining);
+  el('countdown').textContent =
+    days + (days === 1 ? ' day' : ' days') +
+    ' until payday';
+
+  if (remaining < 0) {
+    el('status').textContent = 'Rescue Mode Activated';
+    el('status').className = 'warning';
+    el('advice').textContent =
+      'Your plan is short by ' +
+      money(Math.abs(remaining)) +
+      '. Review upcoming bills and essential expenses before spending.';
+  } else if (remaining === 0) {
+    el('status').textContent = 'Protect Your Budget';
+    el('status').className = 'warning';
+    el('advice').textContent =
+      'Your available money is fully allocated. Avoid additional spending.';
+  } else {
+    el('status').textContent = 'Your money is on track';
+    el('status').className = '';
+    el('advice').textContent =
+      'Based on your entries, stay within your daily allowance to help your money last until payday.';
+  }
+
+  const after = remaining - purchase;
+  const newDaily = Math.floor(
+    Math.max(0, after) / days * 100
+  ) / 100;
+
+  el('afterPurchase').textContent =
+    money(newDaily) + ' / day';
+
+  el('purchaseAdvice').textContent =
+    after < 0
+    ? 'This purchase would exceed your available spending budget.'
+    : 'Estimated daily allowance after this purchase.';
+
+  const data = {};
+  ids.forEach(id => data[id] = el(id).value);
+
+  try {
+    localStorage.setItem(
+      'fliovoMoneyRescue', JSON.stringify(data)
+    );
+  } catch (error) {}
+}
+
+function resetBudget() {
+  if (!confirm('Reset your budget entries?')) return;
+
+  ids.forEach(id => {
+    el(id).value = id === 'days' ? '1' : '0';
+  });
+
+  calculate();
+}
+
+try {
+  const saved = JSON.parse(
+    localStorage.getItem('fliovoMoneyRescue') || '{}'
+  );
+
+  ids.forEach(id => {
+    if (saved[id] !== undefined) {
+      el(id).value = saved[id];
+    }
+  });
+} catch (error) {}
+
+ids.forEach(id =>
+  el(id).addEventListener('input', calculate)
+);
+
+calculate();
+</script>
+</body>
+</html>
